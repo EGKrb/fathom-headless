@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0] - 2026-12-03
+
+Built from [Fathom](https://github.com/EGKrb/Fathom) 1.12.0 (commit `597a916e`).
+
+- **vmpeel** ([EGKrb/vmpeel](https://github.com/EGKrb/vmpeel)) in `vmpeel\`: the
+  `vmpeel.scan`, `vmpeel.devirt`, `vmpeel.identify` and `vmpeel.peel` commands
+  (VMProtect 3.0 - 3.11 devirtualization by several engines, packers and
+  obfuscators peeled off; `vmpeel.setup` installs its Python packages).
+- NoVmp32 lifts VMProtect 3.0.9 x86; VTIL's 32-bit pointer distances fixed
+  (NoVmp32 lost a memory trace in about one run in ten).
+- remill-lift-17.exe built without the builder's user path.
+- `tests\smoke.ps1 -Tools` also runs `vmpeel.scan` on the target.
+
 ## [1.4.1] - 2026-11-27
 
 Built from [Fathom](https://github.com/EGKrb/Fathom) 1.11.1 (commit `1dd09ec4`).

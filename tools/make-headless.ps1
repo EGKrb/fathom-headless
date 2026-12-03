@@ -91,9 +91,9 @@ foreach ($name in 'errordb.txt', 'exceptiondb.txt', 'mnemdb.json', 'ntstatusdb.t
     if (Test-Path $file) { Copy-Item $file $stage }
 }
 # The analysis tools the commands of ExtraCmds run (Fathom 1.10+): angr / miasm scripts (angr.*, miasm.*),
-# NoVmp (novmp), remill (remill.lift), the Binary Ninja plugin (binja). rev.ng (revng.decompile, 500 MB) only with
+# NoVmp (novmp), remill (remill.lift), the Binary Ninja plugin (binja), vmpeel (vmpeel.*, Fathom 1.12+). rev.ng (revng.decompile, 500 MB) only with
 # -IncludeRevng, from the separate Fathom_<version>_revng.zip extracted into the release folder
-$folders = 'pybridge', 'hvkdfusion', 'emulator', 'analysis', 'novmp', 'remill', 'binja', 'tools', 'licenses'
+$folders = 'pybridge', 'hvkdfusion', 'emulator', 'analysis', 'novmp', 'remill', 'binja', 'vmpeel', 'tools', 'licenses'
 if ($IncludeRevng) {
     if (-not (Test-Path (Join-Path $Source 'revng\bin\revng'))) { throw "-IncludeRevng: no revng\ in $Source (extract Fathom_<version>_revng.zip there)" }
     $folders += 'revng'
@@ -103,7 +103,7 @@ foreach ($name in $folders) {
     if (Test-Path $dir) { Copy-Item -Recurse $dir $stage }
 }
 # The Python of the emulator and of the analysis scripts: without bytecode caches
-foreach ($name in 'emulator', 'analysis', 'binja') {
+foreach ($name in 'emulator', 'analysis', 'binja', 'vmpeel') {
     Get-ChildItem (Join-Path $stage $name) -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force
 }

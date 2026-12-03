@@ -59,5 +59,7 @@ if ($Tools) {
     $log = Get-Content -Raw (Join-Path $toolsOut 'headless.log')
     if ($log -notmatch '\[tools\] novmp 0\b') { throw "novmp did not run NoVmp on the target, see $toolsOut\headless.log" }
     if ($log -notmatch '\[tools\] remill (\d+)' -or [int]$Matches[1] -lt 20) { throw "remill.lift did not lift the entry point, see $toolsOut\headless.log" }
-    "smoke $Arch tools OK: NoVmp ran on the target (no virtual machine), remill lifted the entry point ($($Matches[1]) lines of LLVM IR)"
+    $lines = $Matches[1]
+    if ($log -notmatch '\[tools\] vmpeel 0\b') { throw "vmpeel.scan did not scan the target, see $toolsOut\headless.log" }
+    "smoke $Arch tools OK: NoVmp ran on the target (no virtual machine), remill lifted the entry point ($lines lines of LLVM IR), vmpeel scanned it (no VM entry)"
 }
