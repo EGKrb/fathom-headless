@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1] - 2026-12-04
+
+Built from [Fathom](https://github.com/EGKrb/Fathom) 1.12.1 (commit `0f3c9ffb`).
+
+- No user path in the package: the executables and DLLs (x64dbg engine, TitanEngine, headless, NoVmp,
+  the HvKdFusion bundle's MemProcFS builds) are built from paths that name no user.
+
 ## [1.5.0] - 2026-12-03
 
 Built from [Fathom](https://github.com/EGKrb/Fathom) 1.12.0 (commit `597a916e`).
