@@ -15,7 +15,9 @@ extracmds with -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON), otherwise it is left out wi
 
 Output: <OutDir>\fathom-headless_<Version>.zip (folder fathom-headless\) and SHA256SUMS.txt; when the release
 folder holds Sextant (sextant\, from Fathom_<version>_sextant.zip, Fathom 1.13+), also
-<OutDir>\fathom-headless_<Version>_sextant.zip (folder fathom-headless\sextant\, to extract over the package).
+<OutDir>\fathom-headless_<Version>_sextant.zip (folder fathom-headless\sextant\, to extract over the package), and when it
+holds DiE-Helper (die\, from Fathom_<version>_die.zip, Fathom 1.14+) <OutDir>\fathom-headless_<Version>_die.zip
+(fathom-headless\die\).
 
 .EXAMPLE
 .\tools\make-headless.ps1 -Source C:\Fathom\release -Version 1.0.0
@@ -148,23 +150,25 @@ $sums = "$hash  $(Split-Path -Leaf $zip)`n"
 $size = (Get-ChildItem -Recurse -File $stage | Measure-Object Length -Sum).Sum / 1MB
 "{0}  {1:N1} MB zipped, {2:N1} MB unpacked  sha256 {3}" -f (Split-Path -Leaf $zip), ((Get-Item $zip).Length / 1MB), $size, $hash
 
-# Sextant (sextant.* commands of ExtraCmds, Fathom 1.13+): its portable build, 135 MB, in an archive of its own as in
-# Fathom (fathom-headless\sextant\, extracted over the package)
-$sextantZip = Join-Path $OutDir "fathom-headless_${Version}_sextant.zip"
-Remove-Item -Force $sextantZip -ErrorAction SilentlyContinue
-if (Test-Path (Join-Path $Source 'sextant\sextant.exe')) {
-    $sextantStage = Join-Path $OutDir 'sextant-archive'
-    if (Test-Path $sextantStage) { Remove-Item -Recurse -Force $sextantStage }
-    New-Item -ItemType Directory -Force (Join-Path $sextantStage 'fathom-headless') | Out-Null
-    Copy-Item -Recurse (Join-Path $Source 'sextant') (Join-Path $sextantStage 'fathom-headless\sextant')
-    Compress-Archive -CompressionLevel Optimal -Path (Join-Path $sextantStage 'fathom-headless') -DestinationPath $sextantZip
-    Remove-Item -Recurse -Force $sextantStage
-    $hash = (Get-FileHash -Algorithm SHA256 $sextantZip).Hash.ToLowerInvariant()
-    $sums += "$hash  $(Split-Path -Leaf $sextantZip)`n"
-    "{0}  {1:N1} MB  sha256 {2}" -f (Split-Path -Leaf $sextantZip), ((Get-Item $sextantZip).Length / 1MB), $hash
-}
-else {
-    Write-Host "no sextant\ in $Source (extract Fathom_<version>_sextant.zip there): no Sextant archive"
+# Tools in archives of their own, as in Fathom (fathom-headless\<folder>\, extracted over the package): Sextant
+# (sextant.* commands of ExtraCmds, Fathom 1.13+, its portable build, 135 MB) and DiE-Helper (die.* commands, Fathom
+# 1.14+, Detect It Easy with Qt 6, 110 MB)
+foreach ($tool in @(@{ Folder = 'sextant'; Exe = 'sextant.exe'; Name = 'Sextant' }, @{ Folder = 'die'; Exe = 'diec.exe'; Name = 'DiE-Helper' })) {
+    $toolZip = Join-Path $OutDir "fathom-headless_${Version}_$($tool.Folder).zip"
+    Remove-Item -Force $toolZip -ErrorAction SilentlyContinue
+    if (-not (Test-Path (Join-Path $Source "$($tool.Folder)\$($tool.Exe)"))) {
+        Write-Host "no $($tool.Folder)\ in $Source (extract Fathom_<version>_$($tool.Folder).zip there): no $($tool.Name) archive"
+        continue
+    }
+    $toolStage = Join-Path $OutDir "$($tool.Folder)-archive"
+    if (Test-Path $toolStage) { Remove-Item -Recurse -Force $toolStage }
+    New-Item -ItemType Directory -Force (Join-Path $toolStage 'fathom-headless') | Out-Null
+    Copy-Item -Recurse (Join-Path $Source $tool.Folder) (Join-Path $toolStage "fathom-headless\$($tool.Folder)")
+    Compress-Archive -CompressionLevel Optimal -Path (Join-Path $toolStage 'fathom-headless') -DestinationPath $toolZip
+    Remove-Item -Recurse -Force $toolStage
+    $hash = (Get-FileHash -Algorithm SHA256 $toolZip).Hash.ToLowerInvariant()
+    $sums += "$hash  $(Split-Path -Leaf $toolZip)`n"
+    "{0}  {1:N1} MB  sha256 {2}" -f (Split-Path -Leaf $toolZip), ((Get-Item $toolZip).Length / 1MB), $hash
 }
 # LF line endings so that `sha256sum -c SHA256SUMS.txt` works
 [IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), $sums, (New-Object Text.ASCIIEncoding))

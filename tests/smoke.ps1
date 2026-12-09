@@ -25,7 +25,11 @@ param(
 
     # also run Sextant (tests\smoke-sextant.txt): needs ExtraCmds and sextant\ in the package
     # (fathom-headless_<version>_sextant.zip extracted over it)
-    [switch] $Sextant
+    [switch] $Sextant,
+
+    # also run DiE-Helper (tests\smoke-die.txt): needs ExtraCmds and die\ in the package
+    # (fathom-headless_<version>_die.zip extracted over it)
+    [switch] $Die
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,7 +52,7 @@ $ascii = [Text.Encoding]::ASCII
 if ($ftt.Length -lt 32 -or $ascii.GetString($ftt, 0, 4) -ne 'FTT1' -or $ascii.GetString($ftt, $ftt.Length - 8, 4) -ne 'FTTX') { throw 'trace.ftt is not a .ftt file' }
 "smoke $Arch OK: $count instructions exported (JSON + Tenet + .ftt), output in $out"
 $extraCmds = $log -match '\[pluginload\] ExtraCmds'
-if (($Emulator -or $Tools -or $Sextant) -and -not $extraCmds) { Write-Warning "emulator and tools: ExtraCmds is not in the $Arch package, skipped"; return }
+if (($Emulator -or $Tools -or $Sextant -or $Die) -and -not $extraCmds) { Write-Warning "emulator and tools: ExtraCmds is not in the $Arch package, skipped"; return }
 if ($Emulator) {
     $emu = Join-Path ([IO.Path]::GetTempPath()) ("fathom-headless-emu-$Arch-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     & (Join-Path $Package 'run-headless.ps1') -Template (Join-Path $PSScriptRoot 'smoke-emu.txt') -Target $Target -Arch $Arch -OutDir $emu -TimeoutSeconds $TimeoutSeconds
@@ -75,4 +79,17 @@ if ($Sextant) {
     if ($log -notmatch '\[sextant\] decompile 1\b') { throw "sextant.decompile gave no C, see $sextantOut\headless.log" }
     if ($log -notmatch '\[sextant\] names (\d+)') { throw "sextant.names did not run, see $sextantOut\headless.log" }
     "smoke $Arch Sextant OK: the entry point decompiled by Sextant, $($Matches[1]) functions labelled from its signatures"
+}
+if ($Die) {
+    if (-not (Test-Path (Join-Path $Package 'die\diec.exe'))) { throw "no die\ in $Package (extract fathom-headless_<version>_die.zip over it)" }
+    $dieOut = Join-Path ([IO.Path]::GetTempPath()) ("fathom-headless-die-$Arch-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    & (Join-Path $Package 'run-headless.ps1') -Template (Join-Path $PSScriptRoot 'smoke-die.txt') -Target $Target -Arch $Arch -OutDir $dieOut -TimeoutSeconds $TimeoutSeconds
+    $log = Get-Content -Raw (Join-Path $dieOut 'headless.log')
+    if ($log -notmatch '\[die\] scan (\d+)' -or [int]$Matches[1] -lt 1) { throw "die.scan detected nothing, see $dieOut\headless.log" }
+    $detections = $Matches[1]
+    if ($log -notmatch 'Compiler: Microsoft Visual C/C\+\+') { throw "die.scan did not name the compiler, see $dieOut\headless.log" }
+    if ($log -notmatch '(?m)^verdict: ' -or $log -notmatch '\[die\] packing (\d+)') { throw "die.packing gave no verdict, see $dieOut\headless.log" }
+    $packing = $Matches[1]
+    if ($log -notmatch '\[die\] memory (\d+)') { throw "die.packing on the image read from memory did not run, see $dieOut\headless.log" }
+    "smoke $Arch DiE-Helper OK: $detections detection(s) (the compiler named), packing $packing/100 in the file and $($Matches[1])/100 in memory"
 }

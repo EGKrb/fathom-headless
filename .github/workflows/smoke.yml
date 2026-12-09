@@ -23,12 +23,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Fathom_<version>.zip and Sextant's archive (extracted over it), not the symbols or sources archives
-          gh release download --repo EGKrb/Fathom --pattern "Fathom_*[0-9].zip" --pattern "Fathom_*_sextant.zip" --dir fathom
-          $zip = Get-ChildItem fathom -Filter 'Fathom_*.zip' | Where-Object { $_.Name -notlike '*_sextant.zip' } | Select-Object -First 1
+          # Fathom_<version>.zip and the archives of Sextant and DiE-Helper (extracted over it), not the symbols or
+          # sources archives
+          gh release download --repo EGKrb/Fathom --pattern "Fathom_*[0-9].zip" --pattern "Fathom_*_sextant.zip" --pattern "Fathom_*_die.zip" --dir fathom
+          $zip = Get-ChildItem fathom -Filter 'Fathom_*.zip' | Where-Object { $_.Name -notlike '*_sextant.zip' -and $_.Name -notlike '*_die.zip' } | Select-Object -First 1
           Expand-Archive $zip.FullName fathom\unpacked
-          $sextant = Get-ChildItem fathom -Filter 'Fathom_*_sextant.zip' | Select-Object -First 1
-          if ($sextant) { Expand-Archive $sextant.FullName fathom\unpacked -Force }
+          foreach ($extra in Get-ChildItem fathom -Include 'Fathom_*_sextant.zip', 'Fathom_*_die.zip' -Recurse) {
+              Expand-Archive $extra.FullName fathom\unpacked -Force
+          }
       - name: Build the headless package
         shell: pwsh
         run: |
@@ -36,9 +38,10 @@ jobs:
           $engine = Get-ChildItem fathom\unpacked -Recurse -Filter headless.exe | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
           if (-not $engine) { throw 'x64\headless.exe not found in the Fathom release' }
           .\tools\make-headless.ps1 -Source $engine.Directory.Parent.FullName -OutDir dist
-          # Sextant's archive of the package, extracted over it as a user would
-          $sextantZip = Get-ChildItem dist -Filter 'fathom-headless_*_sextant.zip' | Select-Object -First 1
-          if ($sextantZip) { Expand-Archive $sextantZip.FullName dist -Force }
+          # the package's archives of Sextant and DiE-Helper, extracted over it as a user would
+          foreach ($extra in Get-ChildItem dist -Include 'fathom-headless_*_sextant.zip', 'fathom-headless_*_die.zip' -Recurse) {
+              Expand-Archive $extra.FullName dist -Force
+          }
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.msvc }}
@@ -52,4 +55,4 @@ jobs:
         run: python -m pip install -r dist\fathom-headless\emulator\requirements.txt
       - name: Smoke test
         shell: pwsh
-        run: .\tests\smoke.ps1 -Package dist\fathom-headless -Target .\target.exe -Arch ${{ matrix.arch }} -Emulator -Tools -Sextant
+        run: .\tests\smoke.ps1 -Package dist\fathom-headless -Target .\target.exe -Arch ${{ matrix.arch }} -Emulator -Tools -Sextant -Die

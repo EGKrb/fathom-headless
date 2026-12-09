@@ -1,0 +1,15 @@
+// Smoke test of DiE-Helper (die\, from fathom-headless_<version>_die.zip): Detect It Easy's detections for the target's
+// file (its compiler: MSVC), DiE-Helper's packing analysis of the file and of the module image read from memory (an
+// unpacked program: a low score, no OEP candidate expected).
+settingset Events, SystemBreakpoint, 0
+settingset Events, TlsCallbacks, 0
+settingset Events, EntryBreakpoint, 1
+init "%TARGET%"
+
+die.scan %MODULE%
+log "[die] scan {d:$result}"
+die.packing %MODULE%
+log "[die] packing {d:$result}"
+die.packing %MODULE%, memory
+log "[die] memory {d:$result}"
+log "[template] done"

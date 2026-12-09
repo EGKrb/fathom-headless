@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.0] - 2026-12-09
+
+Built from [Fathom](https://github.com/EGKrb/Fathom) 1.14.0 (commit `9669b792`).
+
+### Added
+- **DiE-Helper** ([EGKrb/DiE-Helper](https://github.com/EGKrb/DiE-Helper)): the `die.scan`, `die.packing`, `die.open`
+  and `die.update` commands of ExtraCmds (Detect It Easy's detections; the packing analysis: verdict, ranked
+  indicators, original-entry-point candidates translated to the debuggee's addresses and commented there, unpacking
+  hint; on the module's file, or with `memory` on its image read from memory). DiE-Helper's build (Qt 6, 110 MB) is
+  in its own archive, `fathom-headless_<version>_die.zip`, to extract over the package (`die\`); `make-headless.ps1`
+  writes it when the Fathom release folder holds `die\`.
+- `tests\smoke.ps1 -Die` ([`tests/smoke-die.txt`](tests/smoke-die.txt)): the target's compiler named by DiE, the
+  packing analysis of its file and of its image read from memory; the CI downloads Fathom's DiE-Helper archive too.
+
 ## [1.6.0] - 2026-12-09
 
 Built from [Fathom](https://github.com/EGKrb/Fathom) 1.13.0 (commit `a81ead6e`).
