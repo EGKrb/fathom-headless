@@ -21,7 +21,11 @@ param(
     [switch] $Emulator,
 
     # also run NoVmp and remill (tests\smoke-tools.txt): needs ExtraCmds
-    [switch] $Tools
+    [switch] $Tools,
+
+    # also run Sextant (tests\smoke-sextant.txt): needs ExtraCmds and sextant\ in the package
+    # (fathom-headless_<version>_sextant.zip extracted over it)
+    [switch] $Sextant
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,7 +48,7 @@ $ascii = [Text.Encoding]::ASCII
 if ($ftt.Length -lt 32 -or $ascii.GetString($ftt, 0, 4) -ne 'FTT1' -or $ascii.GetString($ftt, $ftt.Length - 8, 4) -ne 'FTTX') { throw 'trace.ftt is not a .ftt file' }
 "smoke $Arch OK: $count instructions exported (JSON + Tenet + .ftt), output in $out"
 $extraCmds = $log -match '\[pluginload\] ExtraCmds'
-if (($Emulator -or $Tools) -and -not $extraCmds) { Write-Warning "emulator and tools: ExtraCmds is not in the $Arch package, skipped"; return }
+if (($Emulator -or $Tools -or $Sextant) -and -not $extraCmds) { Write-Warning "emulator and tools: ExtraCmds is not in the $Arch package, skipped"; return }
 if ($Emulator) {
     $emu = Join-Path ([IO.Path]::GetTempPath()) ("fathom-headless-emu-$Arch-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     & (Join-Path $Package 'run-headless.ps1') -Template (Join-Path $PSScriptRoot 'smoke-emu.txt') -Target $Target -Arch $Arch -OutDir $emu -TimeoutSeconds $TimeoutSeconds
@@ -62,4 +66,13 @@ if ($Tools) {
     $lines = $Matches[1]
     if ($log -notmatch '\[tools\] vmpeel 0\b') { throw "vmpeel.scan did not scan the target, see $toolsOut\headless.log" }
     "smoke $Arch tools OK: NoVmp ran on the target (no virtual machine), remill lifted the entry point ($lines lines of LLVM IR), vmpeel scanned it (no VM entry)"
+}
+if ($Sextant) {
+    if (-not (Test-Path (Join-Path $Package 'sextant\sextant.exe'))) { throw "no sextant\ in $Package (extract fathom-headless_<version>_sextant.zip over it)" }
+    $sextantOut = Join-Path ([IO.Path]::GetTempPath()) ("fathom-headless-sextant-$Arch-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    & (Join-Path $Package 'run-headless.ps1') -Template (Join-Path $PSScriptRoot 'smoke-sextant.txt') -Target $Target -Arch $Arch -OutDir $sextantOut -TimeoutSeconds $TimeoutSeconds
+    $log = Get-Content -Raw (Join-Path $sextantOut 'headless.log')
+    if ($log -notmatch '\[sextant\] decompile 1\b') { throw "sextant.decompile gave no C, see $sextantOut\headless.log" }
+    if ($log -notmatch '\[sextant\] names (\d+)') { throw "sextant.names did not run, see $sextantOut\headless.log" }
+    "smoke $Arch Sextant OK: the entry point decompiled by Sextant, $($Matches[1]) functions labelled from its signatures"
 }

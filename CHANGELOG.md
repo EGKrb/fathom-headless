@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.0] - 2026-12-09
+
+Built from [Fathom](https://github.com/EGKrb/Fathom) 1.13.0 (commit `a81ead6e`).
+
+### Added
+- **Sextant** ([EGKrb/sextant](https://github.com/EGKrb/sextant)): the `sextant.decompile`, `sextant.refine`,
+  `sextant.names`, `sextant.open` and `sextant.setup` commands of ExtraCmds (Sextant's C of a function, the
+  structures of its pointers recovered, its library signatures turned into labels, its window at an address).
+  Sextant's portable build (135 MB) is in its own archive, `fathom-headless_<version>_sextant.zip`, to extract over
+  the package (`sextant\`); `make-headless.ps1` writes it when the Fathom release folder holds `sextant\`.
+- `tests\smoke.ps1 -Sextant` ([`tests/smoke-sextant.txt`](tests/smoke-sextant.txt)): the entry point decompiled by
+  Sextant and the target's C runtime labelled from its signatures; the CI downloads Fathom's Sextant archive too.
+
 ## [1.5.1] - 2026-12-04
 
 Built from [Fathom](https://github.com/EGKrb/Fathom) 1.12.1 (commit `0f3c9ffb`).

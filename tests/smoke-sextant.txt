@@ -1,0 +1,13 @@
+// Smoke test of Sextant (sextant\, from fathom-headless_<version>_sextant.zip): its C of the code at the entry point
+// (the module's file, the address translated from the module as loaded), and its library signatures applied to the
+// module (sextant.names: labels where the debugger has none; the C runtime of the target is linked statically).
+settingset Events, SystemBreakpoint, 0
+settingset Events, TlsCallbacks, 0
+settingset Events, EntryBreakpoint, 1
+init "%TARGET%"
+
+sextant.decompile cip
+log "[sextant] decompile {d:$result}"
+sextant.names %MODULE%
+log "[sextant] names {d:$result}"
+log "[template] done"
