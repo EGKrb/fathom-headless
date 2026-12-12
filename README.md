@@ -22,10 +22,10 @@ Exported 2000 instructions (1 threads, 0 context switches) to C:\work\trace.log
 | Trace recording about 2.5x faster, thread order of a trace (exact / approximate, `tt.info`, JSON `cpu`) | ✅ | ✅ |
 | Emulator: `emu.*` (a function, or the whole program with its threads, children, windows, network and 3D APIs, in dumpulator) | ✅ | ✅ (needs Python 3.9+) |
 | Analysis tools: Triton, Ghidra's decompiler, NoVmp (`novmp`, x64 and x86), vmpeel (`vmpeel.*`), remill (`remill.lift`), angr / miasm (`angr.*`, `miasm.*`), `binja`, Sextant (`sextant.*`), DiE-Helper (`die.*`) | ✅ | ✅ (angr / miasm need Python 3.10+; rev.ng with `-IncludeRevng`; Sextant and DiE-Helper in archives of their own) |
-| Plugins: pybridge, ExtraCmds, Triton, Decompiler, ScyllaHide, xAnalyzer | ✅ | ✅ (ExtraCmds x64 without the GUI tab) |
+| Plugins: pybridge, ExtraCmds, Triton, Decompiler, ScyllaHide, xAnalyzer | ✅ | ✅ (without the HvKdFusion and Time Travel tabs) |
 | Script templates and launcher | ✅ | ✅ |
 | Qt GUI (`x64dbg.exe`, `x32dbg.exe`), minidump viewer | ✅ | — |
-| Download size | 121 MB | **60 MB** |
+| Download size | 137 MB | **82 MB** |
 
 ---
 
@@ -151,7 +151,7 @@ See [pybridge](https://github.com/EGKrb/pybridge) for the full Python API.
 - **Emulator** (`emulator\`, used by the `emu.*` commands of ExtraCmds and by pybridge's `Debugger.emulator()`): Fathom's [dumpulator](https://github.com/mrexodia/dumpulator)-based emulator runs a function of the debuggee (`emu.call`) or its thread on (`emu.run`) from a minidump of its current state, the debuggee itself not moving. It needs Python 3.9 or later with its packages: `emu.setup` installs them, or `pip install -r emulator\requirements.txt`. See Fathom's [emulator documentation](https://github.com/EGKrb/Fathom/blob/main/emulator/README.md).
 
 - **Analysis tools** (Fathom 1.10+, run by the commands of ExtraCmds on the debuggee as it is in memory): `novmp` gives the module to NoVmp (x64) or NoVmp32 (x86), which devirtualizes VMProtect 3.0 – 3.5 to VTIL and reports 3.6 – 3.11 VM entries; `remill.lift` lifts code to LLVM IR; `angr.*` and `miasm.*` run angr and miasm on a minidump of the debuggee (`analysis.setup` installs their packages, Python 3.10+); `binja` opens the module in Binary Ninja; `vmpeel.scan`, `vmpeel.devirt`, `vmpeel.identify` and `vmpeel.peel` run [vmpeel](https://github.com/EGKrb/vmpeel) (VMProtect 3.0 – 3.11 devirtualization by several engines, packers and obfuscators peeled off; `vmpeel.setup` installs its Python packages). Triton and Ghidra's decompiler are plugins (`x64\plugins`, `x32\plugins`). rev.ng (`revng.decompile`, 500 MB) is not in the package: extract `Fathom_<version>_revng.zip` of the Fathom release next to `x64\`. `sextant.decompile`, `sextant.refine`, `sextant.names` and `sextant.open` run [Sextant](https://github.com/EGKrb/sextant) on the module's file (its C of a function, the structures of its pointers recovered, its library signatures turned into labels, its window at an address; `sextant.setup` downloads its signature pack), from `sextant\`: extract `fathom-headless_<version>_sextant.zip` over the package. `die.scan`, `die.packing`, `die.open` and `die.update` run [DiE-Helper](https://github.com/EGKrb/DiE-Helper) (Detect It Easy's detections; its packing analysis: verdict, ranked indicators, original-entry-point candidates translated to the debuggee's addresses and commented there, unpacking hint), on the module's file or with `memory` on its image read from memory, from `die\`: extract `fathom-headless_<version>_die.zip` over the package. Each tool also has a repository of its own: [fathom-novmp](https://github.com/EGKrb/fathom-novmp), [fathom-remill](https://github.com/EGKrb/fathom-remill), [fathom-analysis](https://github.com/EGKrb/fathom-analysis), [fathom-binja](https://github.com/EGKrb/fathom-binja).
-- **ExtraCmds (x64)** is the commands-only build: `.init`, `.save`, `scylla_hide.*`, `hvkd*`, `wineye` and the Time Travel commands `tt.*` work; the HvKdFusion and Time Travel tabs of Fathom need the GUI.
+- **ExtraCmds** has all its commands on x64 and x32: `.init`, `.save`, `scylla_hide.*`, `hvkd*`, `wineye`, the Time Travel commands `tt.*`, the emulator and the analysis tools. The HvKdFusion and Time Travel tabs of Fathom need the GUI: since Fathom 1.14.1 they are in `ExtraCmdsGui.dll`, which is left out of the package.
 - **Antivirus:** debuggers write into the memory of the process they debug, which behaviour monitors can take for injection. During testing, Microsoft Defender reported `Behavior:Win32/SuspLummaInj.A` when the 32-bit engine debugged a 32-bit Windows binary (`C:\Windows\SysWOW64\whoami.exe`), killed the debuggee and quarantined `x32\headless.exe`. Debugging other programs (and 64-bit system binaries) was not affected. For malware analysis, work in a VM and add an exclusion for the package folder there.
 - Use it on programs you are allowed to analyse (your own software, malware samples in a sandbox, CTF challenges...).
 
@@ -160,20 +160,24 @@ See [pybridge](https://github.com/EGKrb/pybridge) for the full Python API.
 The package is assembled from a Fathom build by [`tools/make-headless.ps1`](tools/make-headless.ps1): it keeps the engine, its DLLs and plugins, drops the Qt GUI, and adds this repository's launcher, templates and docs.
 
 ```powershell
-# from the release folder of a Fathom build (tools\make-release.ps1 in Fathom), with a commands-only ExtraCmds x64
-.\tools\make-headless.ps1 -Source C:\src\Fathom\release\release -Version 1.2.0 `
-    -ExtraCmdsX64 C:\src\Fathom\extracmds\build-x64-noqt\ExtraCmds.dp64
+# from an extracted Fathom_<version>.zip: -Source is its release folder, the one that holds x64\ and x32\
+# (extract Fathom_<version>_sextant.zip and Fathom_<version>_die.zip over it to get the Sextant and DiE-Helper archives)
+.\tools\make-headless.ps1 -Source C:\Downloads\Fathom_1.14.1\release -Version 1.7.1
 
-# or from an extracted Fathom_<version>.zip: -Source is its "release" folder, the one that holds x64\ and x32\
-# (the 64-bit ExtraCmds is then left out)
-.\tools\make-headless.ps1 -Source C:\Downloads\Fathom\release
+# or from the release folder of a Fathom build (tools\make-release.ps1 in Fathom)
+.\tools\make-headless.ps1 -Source C:\src\Fathom\release\release
+
+# Fathom 1.14.0 or older: its ExtraCmds x64 is the Qt build, which headless.exe does not load;
+# give a commands-only build, or the 64-bit ExtraCmds is left out
+.\tools\make-headless.ps1 -Source C:\Downloads\Fathom_1.14.0\release `
+    -ExtraCmdsX64 C:\src\Fathom\extracmds\build-x64-noqt\ExtraCmds.dp64
 ```
 
-Microsoft WinDbg (`hvkdfusion\windbg64`) is never copied into the package: it is not redistributable, and `hvkdfusion.py setup` installs it. ntoseye and the Dokany installer (`hvkdfusion\ntoseye`, `hvkdfusion\dokany`) are left out too: they are only needed for WSL kernel debugging and for mounting memory as a drive, and ship with the full Fathom release; MemProcFS and hvlib (`hvkdfusion\memprocfs`, `hvkdfusion\hvlib`), used by wineye, are kept. The commands-only ExtraCmds is built in Fathom with `cmake -S extracmds -B extracmds\build-x64-noqt -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON ...`.
+Microsoft WinDbg (`hvkdfusion\windbg64`) is never copied into the package: it is not redistributable, and `hvkdfusion.py setup` installs it. ntoseye and the Dokany installer (`hvkdfusion\ntoseye`, `hvkdfusion\dokany`) are left out too: they are only needed for WSL kernel debugging and for mounting memory as a drive, and ship with the full Fathom release; MemProcFS and hvlib (`hvkdfusion\memprocfs`, `hvkdfusion\hvlib`), used by wineye, are kept. For Fathom 1.14.0 or older, the commands-only ExtraCmds is built in Fathom with `cmake -S extracmds -B extracmds\build-x64-noqt -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON ...`.
 
 ## Tests
 
-[`tests/smoke.ps1`](tests/smoke.ps1) runs [`tests/smoke.txt`](tests/smoke.txt) against [`tests/target.c`](tests/target.c): start, trace 2,000 instructions, export JSON, Tenet and `.ftt`, check the plugins; with `-Emulator`, [`tests/smoke-emu.txt`](tests/smoke-emu.txt) calls `lstrlenA` in the emulator and runs the target to its exit there; with `-Tools`, [`tests/smoke-tools.txt`](tests/smoke-tools.txt) runs NoVmp on the target's module, lifts its entry point with remill and scans it with vmpeel; with `-Sextant`, [`tests/smoke-sextant.txt`](tests/smoke-sextant.txt) decompiles the entry point with Sextant and labels the target's C runtime from its signatures; with `-Die`, [`tests/smoke-die.txt`](tests/smoke-die.txt) names the target's compiler with DiE-Helper and runs its packing analysis on the file and on the image read from memory. GitHub Actions builds the package from the latest Fathom release and runs it on x64 and x32 on every push (the emulator, the tools, Sextant and DiE-Helper on x32: the x64 ExtraCmds of a Fathom release is its GUI build, left out of the package).
+[`tests/smoke.ps1`](tests/smoke.ps1) runs [`tests/smoke.txt`](tests/smoke.txt) against [`tests/target.c`](tests/target.c): start, trace 2,000 instructions, export JSON, Tenet and `.ftt`, check the plugins; with `-Emulator`, [`tests/smoke-emu.txt`](tests/smoke-emu.txt) calls `lstrlenA` in the emulator and runs the target to its exit there; with `-Tools`, [`tests/smoke-tools.txt`](tests/smoke-tools.txt) runs NoVmp on the target's module, lifts its entry point with remill and scans it with vmpeel; with `-Sextant`, [`tests/smoke-sextant.txt`](tests/smoke-sextant.txt) decompiles the entry point with Sextant and labels the target's C runtime from its signatures; with `-Die`, [`tests/smoke-die.txt`](tests/smoke-die.txt) names the target's compiler with DiE-Helper and runs its packing analysis on the file and on the image read from memory. The test fails when pybridge or ExtraCmds is not loaded (`-AllowMissingPlugins` only warns). GitHub Actions builds the package from the latest Fathom release and runs all of it on x64 and x32 on every push.
 
 When the release folder holds `sextant\` (Fathom's `Fathom_<version>_sextant.zip` extracted into it), `make-headless.ps1` also writes `fathom-headless_<version>_sextant.zip`, and with `die\` (Fathom's `Fathom_<version>_die.zip`) `fathom-headless_<version>_die.zip`.
 

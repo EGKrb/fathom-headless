@@ -22,10 +22,10 @@ Exported 2000 instructions (1 threads, 0 context switches) to C:\work\trace.log
 | Enregistrement des traces environ 2,5 fois plus rapide, ordre des threads d'une trace (exact / approximatif, `tt.info`, membre JSON `cpu`) | ✅ | ✅ |
 | Émulateur : `emu.*` (une fonction, ou le programme entier avec ses threads, ses enfants, ses fenêtres, le réseau et les API 3D, dans dumpulator) | ✅ | ✅ (demande Python 3.9+) |
 | Outils d'analyse : Triton, décompilateur de Ghidra, NoVmp (`novmp`, x64 et x86), vmpeel (`vmpeel.*`), remill (`remill.lift`), angr / miasm (`angr.*`, `miasm.*`), `binja`, Sextant (`sextant.*`), DiE-Helper (`die.*`) | ✅ | ✅ (angr / miasm demandent Python 3.10+ ; rev.ng avec `-IncludeRevng`) |
-| Plugins : pybridge, ExtraCmds, Triton, Decompiler, ScyllaHide, xAnalyzer | ✅ | ✅ (ExtraCmds x64 sans l'onglet graphique) |
+| Plugins : pybridge, ExtraCmds, Triton, Decompiler, ScyllaHide, xAnalyzer | ✅ | ✅ (sans les onglets HvKdFusion et Time Travel) |
 | Modèles de scripts et lanceur | ✅ | ✅ |
 | Interface Qt (`x64dbg.exe`, `x32dbg.exe`), visionneuse de minidumps | ✅ | — |
-| Taille du téléchargement | 121 Mo | **60 Mo** |
+| Taille du téléchargement | 137 Mo | **82 Mo** |
 
 ---
 
@@ -151,7 +151,7 @@ Voir [pybridge](https://github.com/EGKrb/pybridge) pour toute l'API Python.
 - **Émulateur** (`emulator\`, utilisé par les commandes `emu.*` d'ExtraCmds et par `Debugger.emulator()` de pybridge) : l'émulateur de Fathom, basé sur [dumpulator](https://github.com/mrexodia/dumpulator), exécute une fonction du débogué (`emu.call`) ou fait avancer son thread (`emu.run`) à partir d'un minidump de son état courant, sans que le débogué lui-même ne bouge. Il demande Python 3.9 ou plus récent avec ses paquets : `emu.setup` les installe, ou `pip install -r emulator\requirements.txt`. Voir la [documentation de l'émulateur](https://github.com/EGKrb/Fathom/blob/main/emulator/README.md) de Fathom.
 
 - **Outils d'analyse** (Fathom 1.10+, lancés par les commandes d'ExtraCmds sur le débogué tel qu'il est en mémoire) : `novmp` donne le module à NoVmp (x64) ou NoVmp32 (x86), qui dévirtualise VMProtect 3.0 – 3.5 en VTIL et signale les entrées de VM 3.6 – 3.11 ; `remill.lift` traduit du code en IR LLVM ; `angr.*` et `miasm.*` lancent angr et miasm sur un minidump du débogué (`analysis.setup` installe leurs paquets, Python 3.10+) ; `binja` ouvre le module dans Binary Ninja ; `vmpeel.scan`, `vmpeel.devirt`, `vmpeel.identify` et `vmpeel.peel` lancent [vmpeel](https://github.com/EGKrb/vmpeel) (dévirtualisation de VMProtect 3.0 – 3.11 par plusieurs moteurs, packers et obfuscateurs retirés ; `vmpeel.setup` installe ses paquets Python). Triton et le décompilateur de Ghidra sont des plugins (`x64\plugins`, `x32\plugins`). rev.ng (`revng.decompile`, 500 Mo) n'est pas dans le paquet : extrayez `Fathom_<version>_revng.zip` de la release de Fathom à côté de `x64\`. `sextant.decompile`, `sextant.refine`, `sextant.names` et `sextant.open` lancent [Sextant](https://github.com/EGKrb/sextant) sur le fichier du module (son C d'une fonction, les structures de ses pointeurs reconstruites, ses signatures de bibliothèques en labels, sa fenêtre à une adresse ; `sextant.setup` télécharge son paquet de signatures), depuis `sextant\` : extrayez `fathom-headless_<version>_sextant.zip` par-dessus le paquet. `die.scan`, `die.packing`, `die.open` et `die.update` lancent [DiE-Helper](https://github.com/EGKrb/DiE-Helper) (les détections de Detect It Easy ; son analyse de packing : verdict, indices classés, candidats de point d'entrée original traduits en adresses du débogué et commentés là, astuce de dépaquetage), sur le fichier du module ou avec `memory` sur son image lue en mémoire, depuis `die\` : extrayez `fathom-headless_<version>_die.zip` par-dessus le paquet. Chaque outil a aussi son propre dépôt : [fathom-novmp](https://github.com/EGKrb/fathom-novmp), [fathom-remill](https://github.com/EGKrb/fathom-remill), [fathom-analysis](https://github.com/EGKrb/fathom-analysis), [fathom-binja](https://github.com/EGKrb/fathom-binja).
-- **ExtraCmds (x64)** est la version sans interface : `.init`, `.save`, `scylla_hide.*`, `hvkd*`, `wineye` et les commandes Time Travel `tt.*` fonctionnent ; les onglets HvKdFusion et Time Travel de Fathom demandent l'interface.
+- **ExtraCmds** a toutes ses commandes en x64 et en x32 : `.init`, `.save`, `scylla_hide.*`, `hvkd*`, `wineye`, les commandes Time Travel `tt.*`, l'émulateur et les outils d'analyse. Les onglets HvKdFusion et Time Travel de Fathom demandent l'interface : depuis Fathom 1.14.1 ils sont dans `ExtraCmdsGui.dll`, laissé hors du paquet.
 - **Antivirus :** un débogueur écrit dans la mémoire du processus qu'il débogue, ce que la surveillance comportementale peut prendre pour une injection. Pendant les tests, Microsoft Defender a signalé `Behavior:Win32/SuspLummaInj.A` quand le moteur 32 bits déboguait un binaire Windows 32 bits (`C:\Windows\SysWOW64\whoami.exe`) : il a tué le processus débogué et mis `x32\headless.exe` en quarantaine. Le débogage d'autres programmes (et des binaires système 64 bits) n'a pas été affecté. Pour l'analyse de malware, travaillez dans une VM et ajoutez-y une exclusion pour le dossier du paquet.
 - À utiliser sur des programmes que vous êtes autorisé à analyser (vos logiciels, échantillons de malware en bac à sable, challenges CTF...).
 
@@ -160,20 +160,24 @@ Voir [pybridge](https://github.com/EGKrb/pybridge) pour toute l'API Python.
 Le paquet est assemblé à partir d'un build de Fathom par [`tools/make-headless.ps1`](tools/make-headless.ps1) : il garde le moteur, ses DLL et ses plugins, retire l'interface Qt, et ajoute le lanceur, les modèles et la documentation de ce dépôt.
 
 ```powershell
-# depuis le dossier release d'un build Fathom (tools\make-release.ps1 dans Fathom), avec un ExtraCmds x64 sans Qt
-.\tools\make-headless.ps1 -Source C:\src\Fathom\release\release -Version 1.2.0 `
-    -ExtraCmdsX64 C:\src\Fathom\extracmds\build-x64-noqt\ExtraCmds.dp64
+# depuis un Fathom_<version>.zip extrait : -Source est son dossier release, celui qui contient x64\ et x32\
+# (extrayez Fathom_<version>_sextant.zip et Fathom_<version>_die.zip par-dessus pour avoir les archives de Sextant et DiE-Helper)
+.\tools\make-headless.ps1 -Source C:\Downloads\Fathom_1.14.1\release -Version 1.7.1
 
-# ou depuis un Fathom_<version>.zip extrait : -Source est son dossier « release », celui qui contient x64\ et x32\
-# (l'ExtraCmds 64 bits est alors retiré)
-.\tools\make-headless.ps1 -Source C:\Downloads\Fathom\release
+# ou depuis le dossier release d'un build Fathom (tools\make-release.ps1 dans Fathom)
+.\tools\make-headless.ps1 -Source C:\src\Fathom\release\release
+
+# Fathom 1.14.0 ou plus ancien : son ExtraCmds x64 est la version Qt, que headless.exe ne charge pas ;
+# donnez une version sans Qt, sinon l'ExtraCmds 64 bits est retiré
+.\tools\make-headless.ps1 -Source C:\Downloads\Fathom_1.14.0\release `
+    -ExtraCmdsX64 C:\src\Fathom\extracmds\build-x64-noqt\ExtraCmds.dp64
 ```
 
-WinDbg de Microsoft (`hvkdfusion\windbg64`) n'est jamais copié dans le paquet : il n'est pas redistribuable, et `hvkdfusion.py setup` l'installe. ntoseye et l'installateur Dokany (`hvkdfusion\ntoseye`, `hvkdfusion\dokany`) sont aussi retirés : ils ne servent qu'au débogage noyau via WSL et au montage de la mémoire comme lecteur, et sont fournis avec la release complète de Fathom ; MemProcFS et hvlib (`hvkdfusion\memprocfs`, `hvkdfusion\hvlib`), utilisés par wineye, sont gardés. L'ExtraCmds sans Qt se compile dans Fathom avec `cmake -S extracmds -B extracmds\build-x64-noqt -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON ...`.
+WinDbg de Microsoft (`hvkdfusion\windbg64`) n'est jamais copié dans le paquet : il n'est pas redistribuable, et `hvkdfusion.py setup` l'installe. ntoseye et l'installateur Dokany (`hvkdfusion\ntoseye`, `hvkdfusion\dokany`) sont aussi retirés : ils ne servent qu'au débogage noyau via WSL et au montage de la mémoire comme lecteur, et sont fournis avec la release complète de Fathom ; MemProcFS et hvlib (`hvkdfusion\memprocfs`, `hvkdfusion\hvlib`), utilisés par wineye, sont gardés. Pour Fathom 1.14.0 ou plus ancien, l'ExtraCmds sans Qt se compile dans Fathom avec `cmake -S extracmds -B extracmds\build-x64-noqt -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON ...`.
 
 ## Tests
 
-[`tests/smoke.ps1`](tests/smoke.ps1) exécute [`tests/smoke.txt`](tests/smoke.txt) sur [`tests/target.c`](tests/target.c) : démarrage, trace de 2 000 instructions, export JSON, Tenet et `.ftt`, vérification des plugins ; avec `-Emulator`, [`tests/smoke-emu.txt`](tests/smoke-emu.txt) appelle `lstrlenA` dans l'émulateur et y exécute la cible jusqu'à sa sortie ; avec `-Tools`, [`tests/smoke-tools.txt`](tests/smoke-tools.txt) lance NoVmp sur le module de la cible, traduit son point d'entrée avec remill et l'analyse avec vmpeel ; avec `-Sextant`, [`tests/smoke-sextant.txt`](tests/smoke-sextant.txt) décompile le point d'entrée avec Sextant et nomme le runtime C de la cible par ses signatures ; avec `-Die`, [`tests/smoke-die.txt`](tests/smoke-die.txt) nomme le compilateur de la cible avec DiE-Helper et lance son analyse de packing sur le fichier et sur l'image lue en mémoire. GitHub Actions construit le paquet à partir de la dernière release de Fathom et le teste en x64 et x32 à chaque push (l'émulateur, les outils, Sextant et DiE-Helper en x32 : l'ExtraCmds x64 d'une release de Fathom est sa version graphique, laissée hors du paquet).
+[`tests/smoke.ps1`](tests/smoke.ps1) exécute [`tests/smoke.txt`](tests/smoke.txt) sur [`tests/target.c`](tests/target.c) : démarrage, trace de 2 000 instructions, export JSON, Tenet et `.ftt`, vérification des plugins ; avec `-Emulator`, [`tests/smoke-emu.txt`](tests/smoke-emu.txt) appelle `lstrlenA` dans l'émulateur et y exécute la cible jusqu'à sa sortie ; avec `-Tools`, [`tests/smoke-tools.txt`](tests/smoke-tools.txt) lance NoVmp sur le module de la cible, traduit son point d'entrée avec remill et l'analyse avec vmpeel ; avec `-Sextant`, [`tests/smoke-sextant.txt`](tests/smoke-sextant.txt) décompile le point d'entrée avec Sextant et nomme le runtime C de la cible par ses signatures ; avec `-Die`, [`tests/smoke-die.txt`](tests/smoke-die.txt) nomme le compilateur de la cible avec DiE-Helper et lance son analyse de packing sur le fichier et sur l'image lue en mémoire. Le test échoue si pybridge ou ExtraCmds n'est pas chargé (`-AllowMissingPlugins` ne fait qu'avertir). GitHub Actions construit le paquet à partir de la dernière release de Fathom et le teste en entier en x64 et x32 à chaque push.
 
 Quand le dossier de release contient `sextant\` (le `Fathom_<version>_sextant.zip` de Fathom extrait dedans), `make-headless.ps1` écrit aussi `fathom-headless_<version>_sextant.zip`, et avec `die\` (le `Fathom_<version>_die.zip` de Fathom) `fathom-headless_<version>_die.zip`.
 

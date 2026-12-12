@@ -29,7 +29,11 @@ param(
 
     # also run DiE-Helper (tests\smoke-die.txt): needs ExtraCmds and die\ in the package
     # (fathom-headless_<version>_die.zip extracted over it)
-    [switch] $Die
+    [switch] $Die,
+
+    # only warn when pybridge or ExtraCmds is not loaded (a package built from Fathom 1.14.0 or older without
+    # -ExtraCmdsX64 has no ExtraCmds x64), and skip -Emulator, -Tools, -Sextant and -Die then
+    [switch] $AllowMissingPlugins
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +43,10 @@ $out = Join-Path ([IO.Path]::GetTempPath()) ("fathom-headless-smoke-$Arch-" + [G
 $log = Get-Content -Raw (Join-Path $out 'headless.log')
 if ($LASTEXITCODE -ne 0 -or $log -notmatch '\[template\] done') { throw "headless run failed, see $out\headless.log" }
 foreach ($plugin in 'pybridge', 'ExtraCmds') {
-    if ($log -notmatch "\[pluginload\] $plugin") { Write-Warning "plugin $plugin was not loaded" }
+    if ($log -notmatch "\[pluginload\] $plugin") {
+        if (-not $AllowMissingPlugins) { throw "plugin $plugin was not loaded, see $out\headless.log" }
+        Write-Warning "plugin $plugin was not loaded"
+    }
 }
 $json = Get-Content -Raw (Join-Path $out 'trace.json') | ConvertFrom-Json
 $count = $json.instructions.Count

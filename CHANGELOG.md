@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.7.1] - 2026-12-12
+
+Built from [Fathom](https://github.com/EGKrb/Fathom) 1.14.1 (commit `62a266a0`).
+
+### Fixed
+- **ExtraCmds x64** is in the package again, with all its commands: the emulator (`emu.*`), the analysis tools
+  (`novmp`, `remill.lift`, `vmpeel.*`, `angr.*`, `miasm.*`, `binja`), Sextant (`sextant.*`) and DiE-Helper (`die.*`)
+  now work with the 64-bit engine too. Up to Fathom 1.14.0 the plugin linked Qt and was left out of the package unless
+  a commands-only build was given with `-ExtraCmdsX64`; since Fathom 1.14.1 its HvKdFusion and Time Travel tabs are in
+  `ExtraCmdsGui.dll`, which `make-headless.ps1` leaves out (as every Qt-linked DLL of the plugins folders).
+
+### Changed
+- `tests\smoke.ps1` fails when pybridge or ExtraCmds is not loaded (`-AllowMissingPlugins` only warns, as before);
+  the CI runs the emulator, the tools, Sextant and DiE-Helper on x64 as well as x32.
+
 ## [1.7.0] - 2026-12-09
 
 Built from [Fathom](https://github.com/EGKrb/Fathom) 1.14.0 (commit `9669b792`).
@@ -137,6 +152,13 @@ First release of Fathom headless, the command-line edition of
 - `tools/make-headless.ps1` builds the package from a Fathom release;
   `tests/smoke.ps1` checks it.
 
+[1.7.1]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.7.1
+[1.7.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.7.0
+[1.6.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.6.0
+[1.5.1]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.5.1
+[1.5.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.5.0
+[1.4.1]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.4.1
+[1.4.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.4.0
 [1.3.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.3.0
 [1.2.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.2.0
 [1.1.0]: https://github.com/EGKrb/fathom-headless/releases/tag/v1.1.0

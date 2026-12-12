@@ -9,9 +9,11 @@ GUI (x64dbg.exe / x32dbg.exe, x64gui.dll / x32gui.dll, Qt5*.dll and the Qt plugi
 the Qt minidump viewer are left out. The launcher, the templates and the docs of this
 repository are added.
 
-The 64-bit ExtraCmds plugin of a Fathom release is built with Qt (HvKdFusion GUI tab) and does
-not load without the Qt DLLs: pass a commands-only build with -ExtraCmdsX64 (configure
-extracmds with -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON), otherwise it is left out with a warning.
+Since Fathom 1.14.1, the 64-bit ExtraCmds plugin does not link Qt: its HvKdFusion and Time Travel
+tabs are in ExtraCmdsGui.dll next to it, which is left out here (like every Qt-linked DLL of the
+plugins folders). Up to Fathom 1.14.0 the plugin itself was the Qt build, which headless.exe does
+not load: for those releases pass a commands-only build with -ExtraCmdsX64 (configure extracmds
+with -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON), otherwise it is left out with a warning.
 
 Output: <OutDir>\fathom-headless_<Version>.zip (folder fathom-headless\) and SHA256SUMS.txt; when the release
 folder holds Sextant (sextant\, from Fathom_<version>_sextant.zip, Fathom 1.13+), also
@@ -23,6 +25,7 @@ holds DiE-Helper (die\, from Fathom_<version>_die.zip, Fathom 1.14+) <OutDir>\fa
 .\tools\make-headless.ps1 -Source C:\Fathom\release -Version 1.0.0
 
 .EXAMPLE
+# a Fathom release up to 1.14.0, with a commands-only ExtraCmds x64
 .\tools\make-headless.ps1 -Source C:\src\Fathom\release\release -ExtraCmdsX64 C:\src\Fathom\extracmds\build-x64-noqt\ExtraCmds.dp64
 #>
 param(
@@ -85,6 +88,13 @@ foreach ($arch in 'x64', 'x32') {
         else {
             Remove-Item $plugin.FullName
             Write-Warning "$arch\plugins\$($plugin.Name) imports Qt and was left out (see -ExtraCmdsX64)"
+        }
+    }
+    # The GUI parts of plugins (Fathom 1.14.1+: ExtraCmdsGui.dll, the tabs of ExtraCmds, loaded only under the GUI)
+    foreach ($dll in Get-ChildItem (Join-Path $to 'plugins') -File -Filter *.dll -Recurse) {
+        if (Test-LinksQt $dll.FullName) {
+            Remove-Item $dll.FullName
+            Write-Host "$arch\plugins\$($dll.Name): GUI part (Qt), left out"
         }
     }
 }
